@@ -21,6 +21,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -51,6 +55,7 @@ import com.softklass.lazuli.ui.list.EmptyList
 import com.softklass.lazuli.ui.list.HeaderUi
 import com.softklass.lazuli.ui.list.SectionTitle
 import com.softklass.lazuli.ui.list.shareList
+import kotlinx.coroutines.launch
 
 @Composable
 fun ListDetailScreen(
@@ -75,14 +80,14 @@ fun ListDetailScreen(
     }
 
     val openDialog = remember { mutableStateOf(false) }
-    val openDeleteItemDialog = remember { mutableStateOf(false) }
-    val itemToDelete = remember { mutableStateOf<Item?>(null) }
     var showCamera by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
     var showMenu by remember { mutableStateOf(false) }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             ReusableTopAppBar(
                 onNavigateBack = {
@@ -242,9 +247,29 @@ fun ListDetailScreen(
                     viewModel.addListItem(it, listId)
                     listItem = ""
                 },
-                onDeleteItemClick = {
-                    itemToDelete.value = it as Item
-                    openDeleteItemDialog.value = true
+                onDeleteItemClick = { listItem ->
+                    (listItem as? Item)?.let { item ->
+                        viewModel.removeItem(item)
+                        coroutineScope.launch {
+                            snackbarHostState.currentSnackbarData?.dismiss()
+                            val displayName =
+                                if (item.content.length > 30) {
+                                    "${item.content.take(30)}..."
+                                } else {
+                                    item.content
+                                }
+                            val result =
+                                snackbarHostState.showSnackbar(
+                                    message = "Deleted \"$displayName\"",
+                                    actionLabel = "Undo",
+                                    withDismissAction = true,
+                                    duration = SnackbarDuration.Short,
+                                )
+                            if (result == SnackbarResult.ActionPerformed) {
+                                viewModel.restoreItem(item)
+                            }
+                        }
+                    }
                 },
                 onEditItemClick = onEditItemClick,
                 onItemClick = onViewItemClick,
@@ -263,21 +288,6 @@ fun ListDetailScreen(
             dialogTitle = "Clear List",
             dialogText = "Are you sure you want to clear this list?",
             showConfirmation = openDialog.value,
-        )
-
-        ConfirmationDialog(
-            onDismissRequest = {
-                openDeleteItemDialog.value = false
-                itemToDelete.value = null
-            },
-            onConfirmation = {
-                itemToDelete.value?.let { viewModel.removeItem(it) }
-                openDeleteItemDialog.value = false
-                itemToDelete.value = null
-            },
-            dialogTitle = "Delete Item?",
-            dialogText = "Are you sure you want to delete this item?",
-            showConfirmation = openDeleteItemDialog.value,
         )
     }
 }
@@ -330,6 +340,7 @@ fun ListDetailContent(
                 PaddingValues(
                     bottom = contentPadding.calculateBottomPadding(),
                 ),
+            resetOnSwipeDelete = false,
         )
     }
 }

@@ -56,6 +56,7 @@ fun DisplayList(
     isListItemDetail: Boolean = false,
     itemCounts: Map<Int, Int>? = null,
     contentPadding: PaddingValues = PaddingValues(0.dp),
+    resetOnSwipeDelete: Boolean = true,
 ) {
     LazyColumn(
         modifier =
@@ -71,6 +72,7 @@ fun DisplayList(
                 item = item,
                 onSwipeRightToLeft = { item?.let { onDeleteIconClick(item) } },
                 onSwipeLeftToRight = { item?.let { onEditItemClick(item) } },
+                resetOnEndToStart = resetOnSwipeDelete,
             ) {
                 item?.content?.let { content ->
                     Card(

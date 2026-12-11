@@ -94,6 +94,21 @@ class ListDetailViewModel
             }
         }
 
+        fun restoreItem(item: Item) {
+            viewModelScope.launch {
+                itemRepository.addItem(item)
+                val reminderAt = item.reminderAt
+                if (reminderAt != null && reminderAt > System.currentTimeMillis()) {
+                    ReminderScheduler.scheduleReminder(
+                        appContext,
+                        item.id,
+                        item.content,
+                        reminderAt,
+                    )
+                }
+            }
+        }
+
         fun clearList(parentId: Int) {
             viewModelScope.launch {
                 // Cancel reminders for all items in this list before deleting them

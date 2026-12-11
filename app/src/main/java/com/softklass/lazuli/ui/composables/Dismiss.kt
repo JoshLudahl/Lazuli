@@ -12,8 +12,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxState
 import androidx.compose.material3.SwipeToDismissBoxValue
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,13 +29,17 @@ fun <T> SwipeToDismissContainer(
     onSwipeRightToLeft: (T) -> Unit,
     leftIcon: ImageVector = Icons.Rounded.Edit,
     rightIcon: ImageVector = Icons.Rounded.Delete,
+    resetOnEndToStart: Boolean = true,
     content: @Composable (T) -> Unit,
 ) {
     val coroutineScope = rememberCoroutineScope()
     val dismissState =
-        rememberSwipeToDismissBoxState(
-            positionalThreshold = { distance -> distance * 0.25f },
-        )
+        remember {
+            SwipeToDismissBoxState(
+                initialValue = SwipeToDismissBoxValue.Settled,
+                positionalThreshold = { distance -> distance * 0.25f },
+            )
+        }
 
     SwipeToDismissBox(
         state = dismissState,
@@ -52,8 +56,10 @@ fun <T> SwipeToDismissContainer(
 
                 SwipeToDismissBoxValue.EndToStart -> {
                     onSwipeRightToLeft(item)
-                    coroutineScope.launch {
-                        dismissState.reset()
+                    if (resetOnEndToStart) {
+                        coroutineScope.launch {
+                            dismissState.reset()
+                        }
                     }
                 }
 
